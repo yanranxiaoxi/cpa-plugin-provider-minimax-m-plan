@@ -24,6 +24,7 @@
 
 - [中国版](https://platform.minimaxi.com/docs/api-reference/models/openai/list-models)与[国际版](https://platform.minimax.io/docs/api-reference/models/openai/list-models)的 `/v1/models` 均只保证 `id`、`object`、`created` 和 `owned_by`。若额外返回输入/输出模态、支持参数或上下文与输出上限，插件优先使用这些数据。只注册对话能力，不把图片、音频、视频等专用输出当成文本。
 - 目录缺少能力时，按[官方模型对比](https://platform.minimaxi.com/docs/guides/text-models-matrix)补充已知对话模型的输入模态和参数：M4、M4-Highspeed、M3.1-Flash 和 M3 支持图文、视频输入，DeepSeek-Flash 支持图文输入。未知 ID 保留文本对话入口，不猜测额外参数或 token 上限。没有能力字段时无法自动识别所有未来的专用模型。
+- 仅当账号目录仍返回 `MiniMax-M2`、`MiniMax-M2.1`、`MiniMax-M2.5`、`MiniMax-M2.7` 或后三者的 `-highspeed` 版本时，按[官方历史 OpenAI 适配器](https://github.com/MiniMax-AI/vercel-minimax-ai-provider/blob/7279aa29193b5afd8d5b93c6794f1d9161203f72/src/minimax-openai-language-model.ts)和 [Mini-Agent](https://github.com/MiniMax-AI/Mini-Agent/blob/main/mini_agent/llm/openai_client.py) 补充文本输入与输出，以及 `tools`、`stream`、`max_tokens`、`temperature`、`top_p`、`reasoning_split`。`reasoning_split` 只分离思考内容，不代表可调推理档位。[官方下线公告](https://platform.minimax.io/docs/faq/models)说明部分套餐会把 M2.5、M2.7 请求转到 M3.1 Flash；插件不据此推断多模态或 token 上限。M2 系列上下文和输出上限只取目录明示值。
 - 排除[已知专用模型](https://platform.minimaxi.com/docs/faq/models)（如 H3、海螺、语音、音乐）及不支持 Chat Completions 的 MiniMax-Internal-Model。额度页出现某类模型组不代表本插件提供对应生成接口。
 
 ## 续期与安全

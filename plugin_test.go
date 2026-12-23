@@ -295,6 +295,28 @@ func TestModelCatalog(t *testing.T) {
 	}
 }
 
+func TestM2ChatCapabilities(t *testing.T) {
+	want := []string{"tools", "stream", "max_tokens", "temperature", "top_p", "reasoning_split"}
+	for _, id := range []string{
+		"MiniMax-M2", "MiniMax-M2.1", "MiniMax-M2.1-highspeed",
+		"MiniMax-M2.5", "MiniMax-M2.5-highspeed", "MiniMax-M2.7", "MiniMax-M2.7-Highspeed",
+	} {
+		m, ok := (catalogEntry{ID: id}).chatModel()
+		if !ok || m.ID != id || !slices.Equal(m.SupportedParameters, want) ||
+			!slices.Equal(m.SupportedInputModalities, []string{"text"}) || !slices.Equal(m.SupportedOutputModalities, []string{"text"}) ||
+			m.ContextLength != 0 || m.MaxCompletionTokens != 0 || m.OutputTokenLimit != 0 {
+			t.Fatalf("unexpected %s fallback: %+v", id, m)
+		}
+	}
+	m, ok := (catalogEntry{ID: "MiniMax-M2.7", Input: []string{"text", "image"}, Parameters: []string{}, Context: 8192, MaxOutput: 512}).chatModel()
+	if !ok || len(m.SupportedParameters) != 0 || !slices.Contains(m.SupportedInputModalities, "image") || m.ContextLength != 8192 || m.MaxCompletionTokens != 512 || m.OutputTokenLimit != 512 {
+		t.Fatalf("catalog overrides lost: %+v", m)
+	}
+	if m, ok := (catalogEntry{ID: "MiniMax-M2-highspeed"}).chatModel(); !ok || len(m.SupportedParameters) != 0 {
+		t.Fatalf("undocumented variant should retain only the generic fallback: %+v", m)
+	}
+}
+
 func TestChatCapabilitiesBothRegions(t *testing.T) {
 	for _, region := range []string{cn, global} {
 		t.Run(region, func(t *testing.T) {

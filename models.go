@@ -45,6 +45,11 @@ func (m catalogEntry) chatModel() (api.ModelInfo, bool) {
 	case "minimax-m4", "minimax-m4-highspeed", "minimax-m3.1-flash", "minimax-m3":
 		inputs = append(inputs, "image", "video")
 		params = chatParams
+	case "minimax-m2", "minimax-m2.1", "minimax-m2.1-highspeed",
+		"minimax-m2.5", "minimax-m2.5-highspeed", "minimax-m2.7", "minimax-m2.7-highspeed":
+		// Legacy Chat contract only. A plan-specific redirect does not establish
+		// the target model's modalities, reasoning levels or limits for every account.
+		params = []string{"tools", "stream", "max_tokens", "temperature", "top_p", "reasoning_split"}
 	case "deepseek-flash":
 		inputs = append(inputs, "image")
 		params = append(chatParams, "temperature", "top_p")
