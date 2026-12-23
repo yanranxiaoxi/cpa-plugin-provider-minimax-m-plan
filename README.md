@@ -1,20 +1,20 @@
-# MiniMax Token Plan Provider
+# MiniMax M Plan Provider
 
-适用于 [MiniMax Token Plan](https://platform.minimax.io/token-plan) 的 CPA v8 原生插件，支持中国版与国际版。使用 MiniMax 官方 CLI 使用的 OAuth 设备码授权；模型和额度均来自 MiniMax 官方接口，不读取本机 CLI、浏览器或桌面客户端登录态。非 MiniMax 官方产品。
+适用于 [MiniMax M Plan](https://platform.minimax.io/) 的 CPA v8 原生插件，支持中国版与国际版。使用 MiniMax 官方 CLI 使用的 OAuth 设备码授权；模型和额度均来自 MiniMax 官方接口，不读取本机 CLI、浏览器或桌面客户端登录态。非 MiniMax 官方产品。
 
 ## 接入
 
-1. 将 `provider-minimax-token-plan.so`（macOS 为 `.dylib`，Windows 为 `.dll`）放入 CPA 插件目录对应平台的子目录，例如 `plugins/linux/amd64/`，并在 CPA 中启用插件。正式版提供 Linux、macOS（12 及以上）和 Windows 的 amd64 与 arm64 包，Nightly 只提供 Linux amd64。Linux 包需要 glibc 2.17 及以上，不支持 Alpine 等 musl 系统。
+1. 将 `provider-minimax-m-plan.so`（macOS 为 `.dylib`，Windows 为 `.dll`）放入 CPA 插件目录对应平台的子目录，例如 `plugins/linux/amd64/`，并在 CPA 中启用插件。正式版提供 Linux、macOS（12 及以上）和 Windows 的 amd64 与 arm64 包，Nightly 只提供 Linux amd64。Linux 包需要 glibc 2.17 及以上，不支持 Alpine 等 musl 系统。
 
    ```yaml
    plugins:
      enabled: true
      configs:
-       provider-minimax-token-plan:
+       provider-minimax-m-plan:
          enabled: true
    ```
 
-2. 打开 CPAMC 的 **OAuth 登录**，按账号所属版本选择 **MiniMax Token Plan（中国版）**（`minimax-token-plan-cn`）或 **MiniMax Token Plan (Global)**（`minimax-token-plan-global`），打开验证链接并在 MiniMax 官方页面确认一次性代码。链接有效期约 5 分钟，超时请重新发起。两个版本账号、额度和登录入口互相独立，不能混用。
+2. 打开 CPAMC 的 **OAuth 登录**，按账号所属版本选择 **MiniMax M Plan（中国版）**（`minimax-m-plan-cn`）或 **MiniMax M Plan (Global)**（`minimax-m-plan-global`），打开验证链接并在 MiniMax 官方页面确认一次性代码。链接有效期约 5 分钟，超时请重新发起。两个版本账号、额度和登录入口互相独立，不能混用。
 
 3. 登录完成后，认证文件中会出现对应地区的账号记录。插件使用 OAuth 访问令牌从 `/v1/models` 动态读取当前账号可用的对话模型，并注册到 CPA；模型别名、排除规则由 CPA 管理。判断模型归属以 CPA 中的认证文件为准。
 
@@ -35,7 +35,7 @@
 ```sh
 go test -mod=readonly ./...
 CGO_ENABLED=1 go build -mod=readonly -trimpath -buildmode=c-shared \
-  -ldflags '-s -w -X main.version=0.1.0-dev' -o dist/provider-minimax-token-plan.so .
+  -ldflags '-s -w -X main.version=0.1.0-dev' -o dist/provider-minimax-m-plan.so .
 ```
 
 GitLab CI 在 `main` 推送时构建只保留最新成功版本的 Nightly（Linux amd64），标签构建 6 个平台的正式包并创建 Release，随后触发统一插件注册表。MIT 许可；保留 `LICENSE` 与 `NOTICE`。OAuth 客户端标识来自 MiniMax 官方 CLI 的公开设备码流程，仅用于登录该服务；图标来自 MiniMax 公开品牌素材。

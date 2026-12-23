@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	cn          = "minimax-token-plan-cn"
-	global      = "minimax-token-plan-global"
+	cn          = "minimax-m-plan-cn"
+	global      = "minimax-m-plan-global"
 	clientID    = "659cf4c1-615c-45f6-a5f6-4bf15eb476e5"
 	deviceGrant = "urn:ietf:params:oauth:grant-type:device_code"
 	oauthScope  = "openid profile coding_plan"

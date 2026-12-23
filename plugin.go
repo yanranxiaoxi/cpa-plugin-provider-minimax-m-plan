@@ -76,10 +76,10 @@ func (s *service) dispatch(method string, raw []byte) (any, error) {
 		return object{
 			"schema_version": abi.SchemaVersion,
 			"metadata": api.Metadata{
-				Name:             "MiniMax Token Plan Provider",
+				Name:             "MiniMax M Plan Provider",
 				Version:          version,
 				Author:           "XiaoXi",
-				GitHubRepository: "https://gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-token-plan",
+				GitHubRepository: "https://gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-m-plan",
 				Logo:             logoURL,
 			},
 			"capabilities": object{
@@ -103,8 +103,8 @@ func (s *service) dispatch(method string, raw []byte) (any, error) {
 			"identifiers":          []string{cn, global},
 			"credential_providers": []string{cn, global},
 			"entries": []api.AuthProviderEntry{
-				{Identifier: cn, Name: "MiniMax Token Plan（中国版）", Logo: oauthLogoURL},
-				{Identifier: global, Name: "MiniMax Token Plan (Global)", Logo: oauthLogoURL},
+				{Identifier: cn, Name: "MiniMax M Plan（中国版）", Logo: oauthLogoURL},
+				{Identifier: global, Name: "MiniMax M Plan (Global)", Logo: oauthLogoURL},
 			},
 		}, nil
 	case abi.MethodAuthLoginStart:
@@ -165,7 +165,7 @@ func (s *service) dispatch(method string, raw []byte) (any, error) {
 		}
 		return c.models(k)
 	case abi.MethodQuotaDescribe:
-		return api.QuotaDescribeResponse{DisplayName: "MiniMax Token Plan", SupportedProviders: []string{cn, global}}, nil
+		return api.QuotaDescribeResponse{DisplayName: "MiniMax M Plan", SupportedProviders: []string{cn, global}}, nil
 	case abi.MethodQuotaFetch:
 		var r api.QuotaFetchRequest
 		if err := json.Unmarshal(raw, &r); err != nil {
@@ -209,7 +209,7 @@ func (c client) call(method string, in object, out any) error {
 }
 
 func (c client) request(target, key string, body []byte) object {
-	hdr := http.Header{"Accept": {"application/json"}, "User-Agent": {"cpa-minimax-token-plan/" + version}}
+	hdr := http.Header{"Accept": {"application/json"}, "User-Agent": {"cpa-minimax-m-plan/" + version}}
 	if key != "" {
 		hdr.Set("Authorization", "Bearer "+key)
 	}

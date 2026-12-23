@@ -1,4 +1,4 @@
-module gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-token-plan
+module gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-m-plan
 
 go 1.26.12
 

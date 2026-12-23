@@ -12,7 +12,7 @@ import (
 	api "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
 )
 
-const fixture = `{"type":"minimax-token-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-token-plan-cn","uid":"u1","access_token":"access-fixture","refresh_token":"refresh-fixture","expires_at":"2099-03-01T00:00:00Z"}`
+const fixture = `{"type":"minimax-m-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-m-plan-cn","uid":"u1","access_token":"access-fixture","refresh_token":"refresh-fixture","expires_at":"2099-03-01T00:00:00Z"}`
 
 func reply(v any) ([]byte, error) { return json.Marshal(object{"ok": true, "result": v}) }
 
@@ -80,7 +80,7 @@ func TestIdentityAndCredentialIdentity(t *testing.T) {
 	if err != nil || !strings.HasPrefix(k.auth([]byte(fixture), "").FileName, cn+"-") {
 		t.Fatal("invalid MiniMax credential identity")
 	}
-	if _, err := parse([]byte(`{"type":"minimax-token-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-token-plan-cn","uid":"u1","access_token":"a","refresh_token":"r","expires_at":"2099-01-01T00:00:00Z","resource_url":"https://evil.example"}`)); err == nil {
+	if _, err := parse([]byte(`{"type":"minimax-m-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-m-plan-cn","uid":"u1","access_token":"a","refresh_token":"r","expires_at":"2099-01-01T00:00:00Z","resource_url":"https://evil.example"}`)); err == nil {
 		t.Fatal("untrusted resource_url accepted")
 	}
 }
@@ -197,7 +197,7 @@ func TestRejectedAndExpired(t *testing.T) {
 }
 
 func TestRefreshPreservesUserSettings(t *testing.T) {
-	raw := `{"type":"minimax-token-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-token-plan-cn","uid":"u1","access_token":"old-access","refresh_token":"old-refresh","expires_at":"2026-01-01T00:00:00Z","excluded_models":["M3"],"model_aliases":[{"name":"m","alias":"a"}],"priority":9}`
+	raw := `{"type":"minimax-m-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-m-plan-cn","uid":"u1","access_token":"old-access","refresh_token":"old-refresh","expires_at":"2026-01-01T00:00:00Z","excluded_models":["M3"],"model_aliases":[{"name":"m","alias":"a"}],"priority":9}`
 	s := mockHost(t, func(req api.HTTPRequest) mockResponse {
 		if req.URL != "https://account.minimaxi.com/oauth2/token" {
 			t.Fatalf("unexpected URL %s", req.URL)

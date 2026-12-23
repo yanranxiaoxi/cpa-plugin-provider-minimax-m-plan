@@ -8,7 +8,7 @@ default:
   tags: [linux, docker]
 
 variables:
-  PLUGIN: provider-minimax-token-plan
+  PLUGIN: provider-minimax-m-plan
   ENTRY: .
   VERSION_SYMBOL: main.version
 

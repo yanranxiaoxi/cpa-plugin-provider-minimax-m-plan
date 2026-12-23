@@ -88,7 +88,7 @@ func parseQuota(body []byte, provider string, now time.Time) (api.QuotaFetchResp
 		return out, errors.New("MiniMax 未返回可用的额度窗口")
 	}
 	site := regions[provider]
-	out.Subscription = &api.QuotaSubscription{Plan: "MiniMax Token Plan", TierName: site.name, TierID: provider}
+	out.Subscription = &api.QuotaSubscription{Plan: "MiniMax M Plan", TierName: site.name, TierID: provider}
 	return out, nil
 }
 
