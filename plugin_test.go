@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -291,6 +292,42 @@ func TestModelCatalog(t *testing.T) {
 	res := rpc[api.ModelResponse](t, s, abi.MethodModelForAuth, api.AuthModelRequest{StorageJSON: []byte(fixture)})
 	if res.Provider != cn || len(res.Models) != 2 || res.Models[0].ID != "MiniMax-M3" || res.Models[1].ID != "MiniMax-M4" || res.Models[0].Type != "minimax" || res.Models[1].Type != "minimax" {
 		t.Fatalf("unexpected model list %+v", res)
+	}
+}
+
+func TestChatCapabilitiesBothRegions(t *testing.T) {
+	for _, region := range []string{cn, global} {
+		t.Run(region, func(t *testing.T) {
+			s := mockHost(t, func(req api.HTTPRequest) mockResponse {
+				if req.URL != regions[region].api+"/v1/models" {
+					t.Fatal("wrong catalog region")
+				}
+				return mockResponse{Status: 200, Body: `{"models":[
+					{"id":"MiniMax-M4"}, {"id":"deepseek-flash"}, {"id":"future"},
+					{"id":"MiniMax-M3","input_modalities":["text"],"output_modalities":["text"],"supported_parameters":["stream"],"context_length":8192,"max_output_tokens":256},
+					{"id":"MiniMax-H3-Image"}, {"id":"MiniMax-Hailuo-02"}, {"id":"speech-2.8-hd"}, {"id":"music-3.0"},
+					{"id":"MiniMax-Internal-Model"}, {"id":"future-media","output_modalities":["audio","video"]},
+					{"id":"future-rank","supported_generation_methods":["rerank"],"output_modalities":["text"]}
+				]}`}
+			})
+			raw := []byte(strings.ReplaceAll(fixture, cn, region))
+			res := rpc[api.ModelResponse](t, s, abi.MethodModelForAuth, api.AuthModelRequest{StorageJSON: raw, AuthProvider: region})
+			if res.Provider != region || len(res.Models) != 4 {
+				t.Fatalf("unexpected catalog: %+v", res)
+			}
+			for i, want := range [][]string{{"text", "image", "video"}, {"text", "image"}, {"text"}, {"text"}} {
+				m := res.Models[i]
+				if m.Type != "minimax" || !slices.Equal(m.SupportedGenerationMethods, []string{"chat"}) || !slices.Equal(m.SupportedInputModalities, want) || !slices.Equal(m.SupportedOutputModalities, []string{"text"}) {
+					t.Fatalf("unexpected capabilities: %+v", m)
+				}
+			}
+			if res.Models[2].ID != "future" || len(res.Models[2].SupportedParameters) != 0 || slices.Contains(res.Models[0].SupportedParameters, "temperature") {
+				t.Fatal("inferred unsupported parameters")
+			}
+			if m := res.Models[3]; m.ContextLength != 8192 || m.MaxCompletionTokens != 256 || m.OutputTokenLimit != 256 || !slices.Equal(m.SupportedParameters, []string{"stream"}) {
+				t.Fatalf("catalog overrides lost: %+v", m)
+			}
+		})
 	}
 }
 

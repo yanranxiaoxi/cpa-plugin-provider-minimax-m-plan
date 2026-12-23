@@ -20,6 +20,12 @@
 
 4. 在 **额度管理** 刷新额度，插件调用 `/v1/token_plan/remains` 并显示每个模型组的 **5 小时** 与 **每周** 窗口。已用尽、无限额度和不在当前套餐中的模型按接口状态处理；重置时间直接使用接口返回的时间。MiniMax 的 `current_interval_usage_count` 在不同时期可能表示剩余量或已用量，插件在返回 `remaining_percent` 时按其消歧，其余情况按官方 CLI 的兼容逻辑处理。
 
+## 模型能力
+
+- [中国版](https://platform.minimaxi.com/docs/api-reference/models/openai/list-models)与[国际版](https://platform.minimax.io/docs/api-reference/models/openai/list-models)的 `/v1/models` 均只保证 `id`、`object`、`created` 和 `owned_by`。若额外返回输入/输出模态、支持参数或上下文与输出上限，插件优先使用这些数据。只注册对话能力，不把图片、音频、视频等专用输出当成文本。
+- 目录缺少能力时，按[官方模型对比](https://platform.minimaxi.com/docs/guides/text-models-matrix)补充已知对话模型的输入模态和参数：M4、M4-Highspeed、M3.1-Flash 和 M3 支持图文、视频输入，DeepSeek-Flash 支持图文输入。未知 ID 保留文本对话入口，不猜测额外参数或 token 上限。没有能力字段时无法自动识别所有未来的专用模型。
+- 排除[已知专用模型](https://platform.minimaxi.com/docs/faq/models)（如 H3、海螺、语音、音乐）及不支持 Chat Completions 的 MiniMax-Internal-Model。额度页出现某类模型组不代表本插件提供对应生成接口。
+
 ## 续期与安全
 
 - 认证文件仅保存 OAuth 访问令牌、刷新令牌、过期时间和可选 `resource_url`，不保存 MiniMax 账号密码。访问令牌到期前会通过刷新令牌自动续期；续期失败时 CPA 会按状态处理，额度或模型规则不受影响。

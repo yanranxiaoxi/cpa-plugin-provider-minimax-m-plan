@@ -1,8 +1,11 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 
 	abi "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
 	api "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
@@ -13,6 +16,74 @@ type catalogEntry struct {
 	Object  string `json:"object"`
 	Created int64  `json:"created"`
 	OwnedBy string `json:"owned_by"`
+
+	// Optional extensions; MiniMax only guarantees the four fields above.
+	Input      []string `json:"input_modalities"`
+	Output     []string `json:"output_modalities"`
+	Methods    []string `json:"supported_generation_methods"`
+	Parameters []string `json:"supported_parameters"`
+	Context    int64    `json:"context_length"`
+	MaxOutput  int64    `json:"max_output_tokens"`
+}
+
+// Only advertise the Chat Completions route this executor implements. The
+// fallback IDs and modalities come from MiniMax's published model matrix.
+func (m catalogEntry) chatModel() (api.ModelInfo, bool) {
+	id := strings.ToLower(m.ID)
+	if len(m.Output) > 0 && !slices.ContainsFunc(m.Output, func(v string) bool {
+		return strings.EqualFold(strings.TrimSpace(v), "text")
+	}) {
+		return api.ModelInfo{}, false
+	}
+	if !m.supportsChat(id) {
+		return api.ModelInfo{}, false
+	}
+	inputs := []string{"text"}
+	var params []string
+	chatParams := []string{"tools", "stream", "max_completion_tokens", "max_tokens"}
+	switch id {
+	case "minimax-m4", "minimax-m4-highspeed", "minimax-m3.1-flash", "minimax-m3":
+		inputs = append(inputs, "image", "video")
+		params = chatParams
+	case "deepseek-flash":
+		inputs = append(inputs, "image")
+		params = append(chatParams, "temperature", "top_p")
+	}
+	if len(m.Input) > 0 {
+		inputs = m.Input
+	}
+	if m.Parameters != nil {
+		params = m.Parameters
+	}
+	return api.ModelInfo{
+		ID: m.ID, Name: m.ID, DisplayName: m.ID, Type: "minimax",
+		Object: cmp.Or(m.Object, "model"), Created: m.Created, OwnedBy: cmp.Or(m.OwnedBy, "minimax"),
+		SupportedGenerationMethods: []string{"chat"},
+		SupportedInputModalities:   inputs,
+		SupportedOutputModalities:  []string{"text"},
+		SupportedParameters:        params,
+		ContextLength:              max(0, m.Context),
+		MaxCompletionTokens:        max(0, m.MaxOutput),
+		OutputTokenLimit:           max(0, m.MaxOutput),
+	}, true
+}
+
+func (m catalogEntry) supportsChat(id string) bool {
+	if len(m.Methods) > 0 {
+		return slices.ContainsFunc(m.Methods, func(v string) bool {
+			switch strings.ToLower(strings.TrimSpace(v)) {
+			case "chat", "chat/completions", "chat.completions", "chat_completions", "chat-completions":
+				return true
+			}
+			return false
+		})
+	}
+	for _, family := range []string{"minimax-h3", "minimax-hailuo", "t2v-01", "i2v-01", "s2v-01", "image-01", "speech", "music"} {
+		if id == family || strings.HasPrefix(id, family+"-") {
+			return false
+		}
+	}
+	return id != "minimax-internal-model"
 }
 
 func (c client) models(k credential) (api.ModelResponse, error) {
@@ -40,30 +111,14 @@ func (c client) models(k credential) (api.ModelResponse, error) {
 	}
 	seen := make(map[string]bool, len(entries))
 	for _, entry := range entries {
+		entry.ID = strings.TrimSpace(entry.ID)
 		if entry.ID == "" || seen[entry.ID] {
 			continue
 		}
-		seen[entry.ID] = true
-		owned := entry.OwnedBy
-		if owned == "" {
-			owned = "minimax"
+		if model, ok := entry.chatModel(); ok {
+			seen[entry.ID] = true
+			out.Models = append(out.Models, model)
 		}
-		object := entry.Object
-		if object == "" {
-			object = "model"
-		}
-		out.Models = append(out.Models, api.ModelInfo{
-			ID:          entry.ID,
-			Object:      object,
-			Created:     entry.Created,
-			OwnedBy:     owned,
-			Type:        "minimax",
-			DisplayName: entry.ID,
-			Name:        entry.ID,
-			SupportedParameters: []string{
-				"tools", "tool_choice", "stream", "max_tokens", "temperature", "top_p",
-			},
-		})
 	}
 	if len(out.Models) == 0 {
 		return out, errors.New("MiniMax 未返回可用模型")
