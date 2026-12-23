@@ -14,7 +14,7 @@
          enabled: true
    ```
 
-2. 打开 CPAMC 的 **OAuth 登录**，按账号所属版本选择 **MiniMax M Plan（中国版）**（`minimax-m-plan-cn`）或 **MiniMax M Plan (Global)**（`minimax-m-plan-global`），打开验证链接并在 MiniMax 官方页面确认一次性代码。链接有效期约 5 分钟，超时请重新发起。两个版本账号、额度和登录入口互相独立，不能混用。
+2. 打开 CPAMC 的 **OAuth 登录**，按账号所属版本选择 **MiniMax M Plan (CN)**（`minimax-m-plan-cn`）或 **MiniMax M Plan (Global)**（`minimax-m-plan-global`），打开验证链接并在 MiniMax 官方页面确认一次性代码。链接有效期约 5 分钟，超时请重新发起。两个版本账号、额度和登录入口互相独立，不能混用。
 
 3. 登录完成后，认证文件中会出现对应地区的账号记录。插件使用 OAuth 访问令牌从 `/v1/models` 动态读取当前账号可用的对话模型，并注册到 CPA；模型别名、排除规则由 CPA 管理。判断模型归属以 CPA 中的认证文件为准。
 

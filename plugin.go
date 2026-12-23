@@ -103,7 +103,7 @@ func (s *service) dispatch(method string, raw []byte) (any, error) {
 			"identifiers":          []string{cn, global},
 			"credential_providers": []string{cn, global},
 			"entries": []api.AuthProviderEntry{
-				{Identifier: cn, Name: "MiniMax M Plan（中国版）", Logo: oauthLogoURL},
+				{Identifier: cn, Name: "MiniMax M Plan (CN)", Logo: oauthLogoURL},
 				{Identifier: global, Name: "MiniMax M Plan (Global)", Logo: oauthLogoURL},
 			},
 		}, nil
