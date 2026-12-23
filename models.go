@@ -57,7 +57,7 @@ func (c client) models(k credential) (api.ModelResponse, error) {
 			Object:      object,
 			Created:     entry.Created,
 			OwnedBy:     owned,
-			Type:        "chat",
+			Type:        "minimax",
 			DisplayName: entry.ID,
 			Name:        entry.ID,
 			SupportedParameters: []string{

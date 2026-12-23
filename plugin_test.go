@@ -289,7 +289,7 @@ func TestModelCatalog(t *testing.T) {
 		return mockResponse{Status: 200, Body: `{"object":"list","data":[{"id":"MiniMax-M3","object":"model","created":123,"owned_by":"minimax"},{"id":"MiniMax-M3"},{"id":"MiniMax-M4"}]}`}
 	})
 	res := rpc[api.ModelResponse](t, s, abi.MethodModelForAuth, api.AuthModelRequest{StorageJSON: []byte(fixture)})
-	if res.Provider != cn || len(res.Models) != 2 || res.Models[0].ID != "MiniMax-M3" || res.Models[1].ID != "MiniMax-M4" {
+	if res.Provider != cn || len(res.Models) != 2 || res.Models[0].ID != "MiniMax-M3" || res.Models[1].ID != "MiniMax-M4" || res.Models[0].Type != "minimax" || res.Models[1].Type != "minimax" {
 		t.Fatalf("unexpected model list %+v", res)
 	}
 }
