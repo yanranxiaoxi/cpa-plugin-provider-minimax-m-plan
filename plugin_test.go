@@ -242,7 +242,7 @@ func TestQuotaParsing(t *testing.T) {
 		return mockResponse{Status: 200, Body: body}
 	})
 	q := rpc[api.QuotaFetchResponse](t, s, abi.MethodQuotaFetch, api.QuotaFetchRequest{StorageJSON: []byte(fixture)})
-	if q.Subscription == nil || q.Subscription.TierID != cn || len(q.Groups) != 3 {
+	if q.Subscription != nil || len(q.Groups) != 3 {
 		t.Fatalf("unexpected quota groups: %+v", q)
 	}
 	if q.Groups[0].DisplayName != "通用" || len(q.Groups[0].Buckets) != 2 {

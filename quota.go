@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	abi "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
@@ -33,6 +34,7 @@ type quotaResponse struct {
 	BaseResp struct {
 		StatusCode flexNumber `json:"status_code"`
 	} `json:"base_resp"`
+	PlanName     any          `json:"plan_name"`
 	ModelRemains []quotaModel `json:"model_remains"`
 }
 
@@ -87,8 +89,12 @@ func parseQuota(body []byte, provider string, now time.Time) (api.QuotaFetchResp
 	if len(out.Groups) == 0 {
 		return out, errors.New("MiniMax 未返回可用的额度窗口")
 	}
-	site := regions[provider]
-	out.Subscription = &api.QuotaSubscription{Plan: "MiniMax M Plan", TierName: site.name, TierID: provider}
+	// The CLI's quota schema does not require a plan name. Never infer one
+	// from the API region, quota pool, or window size.
+	name, _ := in.PlanName.(string)
+	if name = strings.TrimSpace(name); name != "" {
+		out.Subscription = &api.QuotaSubscription{Plan: name}
+	}
 	return out, nil
 }
 

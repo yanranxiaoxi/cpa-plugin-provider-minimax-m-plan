@@ -14,11 +14,15 @@ variables:
 
 build:
   stage: build
+  resource_group: package-publish
   image: golang:1.26.12-bookworm
   script:
     - go test -mod=readonly ./...
     - bash ci/build.sh
-    - python3 ci/publish.py
+    - |
+      if [ -n "${CI_COMMIT_TAG:-}" ] || { [ "$CI_PIPELINE_SOURCE" = push ] && [ "${CI_COMMIT_BRANCH:-}" = main ]; }; then
+        python3 ci/publish.py
+      fi
 
 # Signal the registry to rebuild from the GitLab package registry.
 refresh-registry:

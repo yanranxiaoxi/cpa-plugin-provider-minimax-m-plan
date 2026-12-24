@@ -20,6 +20,8 @@
 
 4. 在 **额度管理** 刷新额度，插件调用 `/v1/token_plan/remains` 并显示每个模型组的 **5 小时** 与 **每周** 窗口。已用尽、无限额度和不在当前套餐中的模型按接口状态处理；重置时间直接使用接口返回的时间。MiniMax 的 `current_interval_usage_count` 在不同时期可能表示剩余量或已用量，插件在返回 `remaining_percent` 时按其消歧，其余情况按官方 CLI 的兼容逻辑处理。
 
+「MiniMax（中国版）」与「MiniMax (Global)」是账号站点标识，不是套餐档位。只在额度响应明确提供 `plan_name` 时显示套餐名。窗口重置时间不等于可用重置卡；[积分包](https://platform.minimax.cn/docs/m-plan/faq)是额外用量，不是重置按钮。
+
 ## 模型能力
 
 - [中国版](https://platform.minimaxi.com/docs/api-reference/models/openai/list-models)与[国际版](https://platform.minimax.io/docs/api-reference/models/openai/list-models)的 `/v1/models` 均只保证 `id`、`object`、`created` 和 `owned_by`。若额外返回输入/输出模态、支持参数或上下文与输出上限，插件优先使用这些数据。只注册对话能力，不把图片、音频、视频等专用输出当成文本。
