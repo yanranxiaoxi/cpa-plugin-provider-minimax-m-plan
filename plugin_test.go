@@ -412,3 +412,10 @@ func TestStreamBoundaries(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+func TestUpstreamStructuredErrorBody(t *testing.T) {
+	err := statusBody(400, nil, []byte(`{"type":"error","error":{"type":"invalid_request_error","message":"invalid params, context window exceeds limit (2013)"}}`))
+	if err == nil || !strings.Contains(err.Error(), "context window exceeds limit") {
+		t.Fatalf("structured upstream message lost: %v", err)
+	}
+}

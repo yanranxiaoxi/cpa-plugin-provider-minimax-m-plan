@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 
 	abi "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
@@ -221,6 +222,56 @@ func (c client) request(target, key string, body []byte) object {
 	return object{"host_callback_id": c.callback, "url": target, "method": method, "headers": hdr, "body": body}
 }
 
+func statusBody(code int, headers http.Header, body []byte) error {
+	if code >= 200 && code < 300 {
+		return nil
+	}
+	msg := ""
+	var payload struct {
+		Message  string `json:"message"`
+		Msg      string `json:"msg"`
+		Error    any    `json:"error"`
+		BaseResp struct {
+			StatusMsg string `json:"status_msg"`
+		} `json:"base_resp"`
+	}
+	if json.Unmarshal(body, &payload) == nil {
+		msg = strings.TrimSpace(payload.Message)
+		if msg == "" {
+			msg = strings.TrimSpace(payload.Msg)
+		}
+		if msg == "" {
+			msg = strings.TrimSpace(payload.BaseResp.StatusMsg)
+		}
+		if msg == "" {
+			switch e := payload.Error.(type) {
+			case string:
+				msg = strings.TrimSpace(e)
+			case map[string]any:
+				for _, key := range []string{"message", "msg"} {
+					if v, ok := e[key].(string); ok && strings.TrimSpace(v) != "" {
+						msg = strings.TrimSpace(v)
+						break
+					}
+				}
+			}
+		}
+	}
+	if len(msg) > 400 {
+		msg = msg[:400] + "…"
+	}
+	if msg == "" {
+		msg = fmt.Sprintf("MiniMax HTTP %d", code)
+	} else {
+		msg = fmt.Sprintf("MiniMax HTTP %d: %s", code, msg)
+	}
+	e := abi.NewError("minimax_http", msg, code)
+	e.Retryable = code == 429 || code >= 500
+	if n, err := strconv.Atoi(headers.Get("Retry-After")); err == nil && n > 0 {
+		e.RetryAfterSeconds = n
+	}
+	return e
+}
 func status(code int, headers http.Header) error {
 	if code >= 200 && code < 300 {
 		return nil

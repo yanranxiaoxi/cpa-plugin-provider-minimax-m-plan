@@ -34,7 +34,7 @@ func (c client) execute(r api.ExecutorRequest, streamID string, stream bool) (an
 		if err = c.call(abi.MethodHostHTTPDo, req, &res); err != nil {
 			return nil, err
 		}
-		if err = status(res.StatusCode, res.Headers); err != nil {
+		if err = statusBody(res.StatusCode, res.Headers, res.Body); err != nil {
 			return nil, err
 		}
 		if !json.Valid(res.Body) {
@@ -54,11 +54,27 @@ func (c client) execute(r api.ExecutorRequest, streamID string, stream bool) (an
 	if err = c.call(abi.MethodHostHTTPDoStream, req, &res); err != nil {
 		return nil, err
 	}
-	if err = status(res.Status, res.Headers); err != nil {
+	if res.Status < 200 || res.Status >= 300 {
+		var data []byte
 		if res.Stream != "" {
-			_ = c.call(abi.MethodHostHTTPStreamClose, object{"stream_id": res.Stream}, nil)
+			read := object{"stream_id": res.Stream}
+			for range 8 {
+				var chunk struct {
+					Payload []byte
+					Done    bool
+					Error   string
+				}
+				if c.call(abi.MethodHostHTTPStreamRead, read, &chunk) != nil || chunk.Error != "" || len(data)+len(chunk.Payload) > 65536 {
+					break
+				}
+				data = append(data, chunk.Payload...)
+				if chunk.Done {
+					break
+				}
+			}
+			_ = c.call(abi.MethodHostHTTPStreamClose, read, nil)
 		}
-		return nil, err
+		return nil, statusBody(res.Status, res.Headers, data)
 	}
 	if res.Stream == "" {
 		return nil, errors.New("missing HTTP stream ID")
