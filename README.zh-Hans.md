@@ -1,0 +1,117 @@
+[English](./README.md) | [简体中文](#)
+
+# MiniMax M Plan Provider
+
+[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)（CPA）v8 原生插件，用于接入
+[MiniMax M Plan](https://platform.minimaxi.com/) 中国版与国际版。使用与 MiniMax 官方 CLI 相同的 OAuth 设备码授权，
+模型和额度均来自 MiniMax 官方接口。
+
+本项目为非官方插件，与 MiniMax 无隶属关系。
+
+## 特性
+
+| | |
+|---|---|
+| **双版本** | 中国版与国际版各有独立的登录入口、账号类型和接口地址 |
+| **动态模型目录** | 按账号从 `/v1/models` 读取对话模型 |
+| **按模型组查询额度** | 显示 5 小时和每周窗口，重置时间以 MiniMax 返回为准 |
+| **自动续期** | 访问令牌到期前自动续期 |
+
+## 快速开始
+
+需要支持插件的 CPA v8 及其管理面板 CPAMC。
+
+### 1. 安装
+
+在 CPA 配置中加入插件源，然后在插件商店安装并启用 `provider-minimax-m-plan`：
+
+```yaml
+plugins:
+  enabled: true
+  store-sources:
+    - https://cpa.registry.soraharu.com/registry.json
+```
+
+<details>
+<summary>手动安装</summary>
+
+从 [Releases](https://gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-m-plan/-/releases) 下载对应平台的安装包，将动态库放入相应的插件目录，例如
+`plugins/linux/amd64/provider-minimax-m-plan.so`（macOS 为 `.dylib`，Windows 为 `.dll`）。合并以下配置并重启 CPA：
+
+```yaml
+plugins:
+  enabled: true
+  configs:
+    provider-minimax-m-plan:
+      enabled: true
+```
+
+</details>
+
+| 通道 | 平台 | 插件源 |
+|---|---|---|
+| 正式版 | Linux、macOS 12+、Windows，amd64 与 arm64 | `https://cpa.registry.soraharu.com/registry.json` |
+| Nightly | Linux amd64 | `https://cpa.registry.soraharu.com/nightly/registry.json` |
+
+两个通道请二选一。Linux 包需要 glibc 2.17 及以上，不支持 Alpine 等 musl 系统。
+
+### 2. 接入账号
+
+在 CPAMC 打开 **OAuth 登录**，按账号所属版本选择入口，打开链接，并在约 5 分钟内于 MiniMax 官方页面确认一次性代码。
+
+| 入口 | 账号类型 | 授权地址 | 默认 API |
+|---|---|---|---|
+| MiniMax M Plan (CN) | `minimax-m-plan-cn` | `account.minimaxi.com` | `api.minimax.cn` |
+| MiniMax M Plan (Global) | `minimax-m-plan-global` | `account.minimax.io` | `api.minimax.io` |
+
+两个版本的账号和额度互不相通。
+
+### 3. 确认结果
+
+账号会出现在**认证文件**中，可在此查看模型、设置别名和排除规则。在**额度管理**中刷新即可查看余额。
+
+## 模型
+
+- 推理使用 `/v1/chat/completions`，支持流式输出与工具调用，其他协议由 CPA 转换。
+- MiniMax 的目录只保证基本字段。已知对话模型缺少的能力信息，按[官方模型对比](https://platform.minimaxi.com/docs/guides/text-models-matrix)补充；未知模型保留文本对话，不猜测参数或 token 上限。
+- M2 系列仅在账号目录仍然返回时注册。`reasoning_split` 只用于分离思考内容，不是推理档位。
+- 不接入视频、语音和音乐模型。额度页出现某个模型组，不代表插件提供对应的生成接口。
+
+## 额度
+
+- 额度来自 `/v1/token_plan/remains`。仅在 MiniMax 返回 `plan_name` 时显示套餐名；「中国版」或「Global」是账号版本，不是套餐档位。
+- 窗口重置时间不等于重置卡；[积分包](https://platform.minimax.cn/docs/m-plan/faq)是额外用量，也不是重置。
+
+## 安全
+
+- 认证文件等同于账号访问权限。请限制认证文件和管理面板的访问，切勿提交、分享或写入日志。
+- 不要分享登录链接。CPA 可从公网访问时，请使用 HTTPS。
+- 刷新令牌可能随续期轮换，请让 CPA 管理认证文件，不要在别处使用其副本。
+- `resource_url` 仅接受 MiniMax 域名下的 HTTPS 地址，避免令牌发送到其他主机。
+- 插件不会索取或保存 MiniMax 密码。
+- 上游接口与条款可能变化，请确认你的使用方式符合平台规定。
+
+## 开发
+
+需要 Go 1.26.12、CGO 和 C 编译器。以 Linux 为例：
+
+```sh
+go test -mod=readonly ./...
+mkdir -p dist
+CGO_ENABLED=1 go build -mod=readonly -trimpath -buildmode=c-shared \
+  -ldflags '-s -w -X main.version=0.1.0-dev' \
+  -o dist/provider-minimax-m-plan.so .
+```
+
+| 触发 | 发布内容 |
+|---|---|
+| 推送 `main` | Linux amd64 Nightly，只保留最新一个 |
+| `vX.Y.Z` 标签 | 6 个平台的正式包，并创建 GitLab Release |
+
+两者都会刷新[插件注册表](https://gitlab.soraharu.com/XiaoXi/cpa-plugins-registry)，旧包的保留规则也见该仓库。
+
+## 许可证
+
+[MIT](LICENSE)。再分发时请保留 [NOTICE](NOTICE)。服务商名称与图标仅用于标识。
+
+OAuth 客户端标识来自 MiniMax 官方 CLI 的公开设备码流程。
