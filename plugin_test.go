@@ -197,6 +197,20 @@ func TestRejectedAndExpired(t *testing.T) {
 	}
 }
 
+func TestCredentialNote(t *testing.T) {
+	s := newService(nil)
+	for _, region := range []string{cn, global} {
+		raw := strings.ReplaceAll(fixture, cn, region)
+		for _, note := range []string{"备用账号", ""} {
+			data := strings.TrimSuffix(raw, "}") + `,"note":"` + note + `"}`
+			res := rpc[api.AuthParseResponse](t, s, abi.MethodAuthParse, api.AuthParseRequest{RawJSON: []byte(data)})
+			if !res.Handled || res.Auth.Metadata["note"] != note {
+				t.Fatalf("%s: note not propagated", region)
+			}
+		}
+	}
+}
+
 func TestRefreshPreservesUserSettings(t *testing.T) {
 	raw := `{"type":"minimax-m-plan-cn","auth_kind":"oauth","oauth_provider":"minimax-m-plan-cn","uid":"u1","access_token":"old-access","refresh_token":"old-refresh","expires_at":"2026-01-01T00:00:00Z","excluded_models":["M3"],"model_aliases":[{"name":"m","alias":"a"}],"priority":9}`
 	s := mockHost(t, func(req api.HTTPRequest) mockResponse {
@@ -209,6 +223,7 @@ func TestRefreshPreservesUserSettings(t *testing.T) {
 		}
 		return mockResponse{Status: 200, Body: `{"status":"success","access_token":"new-access","refresh_token":"new-refresh","expired_in":` + jsonInt(time.Now().Add(2*time.Hour).UnixMilli()) + `}`}
 	})
+	raw = strings.TrimSuffix(raw, "}") + `,"note":"主账号"}`
 	resp := rpc[api.AuthRefreshResponse](t, s, abi.MethodAuthRefresh, api.AuthRefreshRequest{AuthID: "existing-id", StorageJSON: []byte(raw)})
 	if resp.Auth.ID != "existing-id" || resp.NextRefreshAfter.IsZero() {
 		t.Fatalf("bad refresh response %+v", resp)
@@ -219,6 +234,9 @@ func TestRefreshPreservesUserSettings(t *testing.T) {
 	}
 	if out["access_token"] != "new-access" || out["refresh_token"] != "new-refresh" || out["excluded_models"] == nil || out["priority"] == nil {
 		t.Fatalf("refresh lost fields: %v", out)
+	}
+	if out["note"] != "主账号" || resp.Auth.Metadata["note"] != "主账号" {
+		t.Fatal("refresh lost note")
 	}
 	if !strings.Contains(string(resp.Auth.StorageJSON), "new-access") {
 		t.Fatal("token not persisted")

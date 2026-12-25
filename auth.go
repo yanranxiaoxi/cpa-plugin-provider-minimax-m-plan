@@ -41,6 +41,7 @@ type credential struct {
 	AuthKind      string `json:"auth_kind"`
 	OAuthProvider string `json:"oauth_provider"`
 	UID           string `json:"uid"`
+	Note          string `json:"note,omitempty"`
 	Access        string `json:"access_token"`
 	Refresh       string `json:"refresh_token,omitempty"`
 	ExpiresAt     string `json:"expires_at"`
@@ -100,6 +101,7 @@ func (k credential) auth(raw []byte, name string) api.AuthData {
 	}
 	metadata := object{
 		"uid":            k.UID,
+		"note":           k.Note,
 		"auth_kind":      "oauth",
 		"oauth_provider": k.Type,
 		"access_token":   k.Access,
