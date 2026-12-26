@@ -87,6 +87,7 @@ Refresh **Quota Management** to see the balance.
 
 ## Security
 
+- Restart CPA after upgrading to reschedule existing device logins. CPA renews both regions automatically and supports individual and bulk refresh. If authorization has been revoked, sign in again.
 - Credential files grant access to your account. Restrict who can read them and the management panel, and never commit, share or log them.
 - Do not share sign-in links. Use HTTPS when CPA is reachable from a public network.
 - The refresh token may rotate on renewal. Let CPA manage the file, and do not use copies of it elsewhere.

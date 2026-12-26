@@ -142,6 +142,9 @@ func TestDeviceLoginBothRegions(t *testing.T) {
 			if approved.Status != api.AuthLoginStatusSuccess || approved.Auth.Provider != provider {
 				t.Fatalf("expected success, got %+v", approved)
 			}
+			if approved.Auth.Attributes["refresh_interval"] == "" {
+				t.Fatal("device login has no background refresh interval")
+			}
 			stored := string(approved.Auth.StorageJSON)
 			if !strings.Contains(stored, "access-"+provider) || !strings.Contains(stored, provider) {
 				t.Fatal("tokens not stored")

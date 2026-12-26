@@ -111,31 +111,31 @@ func (k credential) auth(raw []byte, name string) api.AuthData {
 	if k.ResourceURL != "" {
 		metadata["resource_url"] = k.ResourceURL
 	}
-	return api.AuthData{
-		Provider:         k.Type,
-		ID:               id,
-		FileName:         name,
-		Label:            regions[k.Type].name + " · " + id[len(id)-6:],
-		Prefix:           k.Prefix,
-		ProxyURL:         k.Proxy,
-		Disabled:         k.Disabled,
-		StorageJSON:      raw,
-		Metadata:         metadata,
-		Attributes:       map[string]string{"auth_provider": k.Type},
-		NextRefreshAfter: nextRefresh(k.ExpiresAt),
+	a := api.AuthData{
+		Provider:    k.Type,
+		ID:          id,
+		FileName:    name,
+		Label:       regions[k.Type].name + " · " + id[len(id)-6:],
+		Prefix:      k.Prefix,
+		ProxyURL:    k.Proxy,
+		Disabled:    k.Disabled,
+		StorageJSON: raw,
+		Metadata:    metadata,
+		Attributes:  map[string]string{"auth_provider": k.Type},
 	}
+	if !k.Disabled && strings.TrimSpace(k.Refresh) != "" {
+		scheduleRefresh(&a, time.Now(), k.expiry())
+	}
+	return a
 }
 
-func nextRefresh(expiresAt string) time.Time {
-	t, err := time.Parse(time.RFC3339, expiresAt)
-	if err != nil {
-		return time.Now().Add(time.Hour)
-	}
-	next := t.Add(-2 * time.Minute)
-	if next.After(time.Now()) {
-		return next
-	}
-	return time.Now().Add(30 * time.Second)
+// CPA clears NextRefreshAfter on success and then checks the earlier of
+// last+interval and expiry-interval. Half the TTL maximizes that window.
+func scheduleRefresh(a *api.AuthData, now, expiry time.Time) {
+	ttl := max(time.Duration(0), expiry.Sub(now))
+	interval := max(time.Second, ttl/2)
+	a.Attributes["refresh_interval"] = interval.String()
+	a.NextRefreshAfter = now.Add(max(interval, ttl-2*time.Minute))
 }
 
 type device struct {
@@ -364,7 +364,7 @@ func (c client) refresh(k credential, raw []byte) (api.AuthData, error) {
 	if out.ResourceURL != "" && trustedResource(out.ResourceURL) {
 		k.ResourceURL = strings.TrimRight(out.ResourceURL, "/")
 	}
-	updates := object{"access_token": k.Access, "expires_at": k.ExpiresAt}
+	updates := object{"access_token": k.Access, "expires_at": k.ExpiresAt, "expired": k.ExpiresAt}
 	for key, value := range updates {
 		doc[key], _ = json.Marshal(value)
 	}
