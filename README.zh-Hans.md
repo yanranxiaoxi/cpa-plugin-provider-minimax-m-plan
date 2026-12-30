@@ -1,6 +1,8 @@
-[English](./README.md) | [简体中文](#)
+[English](./README.md) | [简体中文](./README.zh-Hans.md)
 
 # MiniMax M Plan Provider
+
+[GitHub Releases](https://github.com/yanranxiaoxi/cpa-plugin-provider-minimax-m-plan/releases) · [GitLab Releases](https://gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-m-plan/-/releases)
 
 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)（CPA）v8 原生插件，用于接入
 [MiniMax M Plan](https://platform.minimaxi.com/) 中国版与国际版。使用与 MiniMax 官方 CLI 相同的 OAuth 设备码授权，
@@ -10,7 +12,7 @@
 
 ## 特性
 
-| | |
+| 功能 | 说明 |
 |---|---|
 | **双版本** | 中国版与国际版各有独立的登录入口、账号类型和接口地址 |
 | **动态模型目录** | 按账号从 `/v1/models` 读取对话模型 |
@@ -23,7 +25,7 @@
 
 ### 1. 安装
 
-在 CPA 配置中加入插件源，然后在插件商店安装并启用 `provider-minimax-m-plan`：
+将以下设置合并到 CPA 的现有配置中。示例使用 GitLab 正式源；如需 GitHub Releases 或 Nightly，请用下表中的对应地址替换示例地址。重启 CPA，在 CPAMC 插件商店安装并启用 `provider-minimax-m-plan`。
 
 ```yaml
 plugins:
@@ -35,7 +37,7 @@ plugins:
 <details>
 <summary>手动安装</summary>
 
-从 [Releases](https://gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-m-plan/-/releases) 下载对应平台的安装包，将动态库放入相应的插件目录，例如
+从上方任一发布页下载适用于 CPA 所在系统和处理器架构的 ZIP。对照同一版本的 `checksums.txt`（GitHub）或 `SHA256SUMS`（GitLab）校验 ZIP 的 SHA-256。只解压根目录下的动态库，保留原文件名，例如
 `plugins/linux/amd64/provider-minimax-m-plan.so`（macOS 为 `.dylib`，Windows 为 `.dll`）。合并以下配置并重启 CPA：
 
 ```yaml
@@ -50,25 +52,28 @@ plugins:
 
 | 通道 | 平台 | 插件源 |
 |---|---|---|
-| 正式版 | Linux、macOS 12+、Windows，amd64 与 arm64 | `https://cpa.registry.soraharu.com/registry.json` |
+| GitLab Stable | Linux、macOS 12+、Windows，amd64 与 arm64 | `https://cpa.registry.soraharu.com/registry.json` |
+| GitHub Releases | Linux、macOS 12+、Windows，amd64 与 arm64 | `https://cpa.registry.soraharu.com/github/registry.json` |
 | Nightly | Linux amd64 | `https://cpa.registry.soraharu.com/nightly/registry.json` |
 
-两个通道请二选一。Linux 包需要 glibc 2.17 及以上，不支持 Alpine 等 musl 系统。
+同一插件只选一个源。Linux 包需要 glibc 2.17 及以上，不支持 Alpine 等 musl 系统。
 
 ### 2. 接入账号
 
-在 CPAMC 打开 **OAuth 登录**，按账号所属版本选择入口，打开链接，并在约 5 分钟内于 MiniMax 官方页面确认一次性代码。
+在 CPAMC 中打开 **OAuth 登录**，选择已订阅 M Plan 的站点。在 MiniMax 授权页核对一次性代码，确认是本人发起的请求后再批准。请保持管理页打开，等待凭据保存。有效期由 MiniMax 返回，代码过期后请重新发起登录。
 
-| 入口 | 账号类型 | 授权地址 | 默认 API |
+| 入口 | 账号类型 | 浏览器授权页面 | 默认 API |
 |---|---|---|---|
-| MiniMax M Plan (CN) | `minimax-m-plan-cn` | `account.minimaxi.com` | `api.minimax.cn` |
-| MiniMax M Plan (Global) | `minimax-m-plan-global` | `account.minimax.io` | `api.minimax.io` |
+| MiniMax M Plan (CN) | `minimax-m-plan-cn` | `platform.minimaxi.com` | `api.minimax.cn` |
+| MiniMax M Plan (Global) | `minimax-m-plan-global` | `platform.minimax.io` | `api.minimax.io` |
 
-两个版本的账号和额度互不相通。
+两个站点的账号和额度互不相通。CPA 还需能访问对应的令牌服务：中国版为 `account.minimaxi.com`，国际版为 `account.minimax.io`。
 
 ### 3. 确认结果
 
-账号会出现在**认证文件**中，可在此查看模型、设置别名和排除规则。在**额度管理**中刷新即可查看余额。
+在 **认证文件** 中确认账号已保存并查看模型列表，再到 **额度管理** 刷新用量。首次测试请选择该账号实际列出的模型，发送一条简短消息；请求可能消耗额度。
+
+若设备码校验失败，请先核对所选区域和 CPA 主机时间，再申请新设备码。
 
 ## 模型
 
@@ -107,7 +112,7 @@ CGO_ENABLED=1 go build -mod=readonly -trimpath -buildmode=c-shared \
 | 触发 | 发布内容 |
 |---|---|
 | 推送 `main` | Linux amd64 Nightly，只保留最新一个 |
-| `vX.Y.Z` 标签 | 6 个平台的正式包，并创建 GitLab Release |
+| `vX.Y.Z` 标签 | GitLab 发布 6 个平台的正式包，独立作业将相同 ZIP 同步到 GitHub Releases |
 
 两者都会刷新[插件注册表](https://gitlab.soraharu.com/XiaoXi/cpa-plugins-registry)，旧包的保留规则也见该仓库。
 
