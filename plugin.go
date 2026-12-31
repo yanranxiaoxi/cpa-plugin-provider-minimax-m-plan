@@ -80,7 +80,7 @@ func (s *service) dispatch(method string, raw []byte) (any, error) {
 				Name:             "MiniMax M Plan Provider",
 				Version:          version,
 				Author:           "XiaoXi",
-				GitHubRepository: "https://gitlab.soraharu.com/XiaoXi/cpa-plugin-provider-minimax-m-plan",
+				GitHubRepository: "https://github.com/yanranxiaoxi/cpa-plugin-provider-minimax-m-plan",
 				Logo:             logoURL,
 			},
 			"capabilities": object{
